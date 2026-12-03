@@ -1,0 +1,14 @@
+FROM node:24-slim
+
+WORKDIR /app
+
+RUN npm install --global pnpm@10.11.0
+
+COPY sokdak-be/package.json sokdak-be/pnpm-lock.yaml ./
+RUN pnpm install --prod --frozen-lockfile
+
+COPY sokdak-be/src ./src
+
+ENV NODE_ENV=production
+
+CMD ["node", "src/server.js"]
