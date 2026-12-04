@@ -3,11 +3,15 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { createTopic } from '../../api/topics';
 import './TopicNewPage.css';
 
-const ERROR_BY_STATUS = {
-  401: '참여 정보가 없어요. 코드로 다시 입장해 주세요.',
-  403: '이 프로젝트의 참여자가 아니에요.',
-  409: '모집이 끝나야 안건을 등록할 수 있어요.',
+// TODO: API 명세서의 error.code 값과 문구로 채우기
+const ERROR_BY_CODE = {
+  // 'INVALID_INPUT': '제목을 입력해 주세요.',
+  // 'UNAUTHORIZED': '참여 정보가 없어요. 코드로 다시 입장해 주세요.',
+  // 'FORBIDDEN': '이 프로젝트의 참여자가 아니에요.',
+  // 'INVALID_STAGE': '모집이 끝나야 안건을 등록할 수 있어요.',
 };
+
+const DEFAULT_ERROR = '문제가 생겼어요. 잠시 후 다시 시도해 주세요.';
 
 function TopicNewPage() {
   const { code } = useParams();
@@ -33,7 +37,7 @@ function TopicNewPage() {
       });
       navigate(`/topics/${topic.id}/${code}`);
     } catch (err) {
-      setError(ERROR_BY_STATUS[err.status] ?? '문제가 생겼어요. 잠시 후 다시 시도해 주세요.');
+      setError(ERROR_BY_CODE[err.code] ?? DEFAULT_ERROR);
       setSubmitting(false);
     }
   };

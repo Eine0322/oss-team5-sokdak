@@ -68,7 +68,7 @@
   width: 100%;
   border: 1px solid #e3e5ea;
   border-radius: 4px;
-  background: #fff;
+  background: var(--color-background);
   color: #14161a;
   font: inherit;
   font-size: 15px;
@@ -89,7 +89,7 @@
 .topic-new__input:focus,
 .topic-new__textarea:focus {
   outline: none;
-  border-color: #83c6e4;
+  border-color: var(--color-primary);
 }
 
 .topic-new__textarea::placeholder {
@@ -107,7 +107,7 @@
   height: 48px;
   border: 0;
   border-radius: 5px;
-  background: #83c6e4;
+  background: var(--color-primary);
   color: #fff;
   font-size: 16px;
   font-weight: 700;

@@ -8,7 +8,10 @@ export async function createTopic(code, { title, description }) {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw Object.assign(new Error('request failed'), { status: res.status });
+    throw Object.assign(new Error(data?.error?.message ?? 'request failed'), {
+      status: res.status,
+      code: data?.error?.code,
+    });
   }
   return data;
 }
