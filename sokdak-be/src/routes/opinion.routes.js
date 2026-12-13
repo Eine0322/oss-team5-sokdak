@@ -10,9 +10,16 @@ import {
   updateOriginalText,
   updateReviewText,
 } from '../logic/opinion.logic.js'
+import {
+  normalizeOpinion,
+  NORMALIZATION_PROMPT_VERSION,
+} from '../services/normalization.service.js'
 import { store } from '../storage/json-store.js'
 
 const opinionRouter = Router()
+
+// 현재 교정 중인 의견과 원문 버전 관리
+const processingOpinions = new Map()
 
 // 의견 처리 오류
 class OpinionError extends Error {
@@ -89,6 +96,21 @@ function throwVersionConflict() {
   )
 }
 
+// 의견 처리 중 오류
+function throwProcessingError() {
+  throw new OpinionError(
+    409,
+    'OPINION_PROCESSING',
+    '현재 의견을 처리하고 있습니다. 잠시 후 다시 시도해 주세요.',
+    true,
+  )
+}
+
+// 현재 원문 버전의 교정 진행 여부 확인
+export function isOpinionNormalizing(opinion) {
+  return opinion != null && processingOpinions.get(opinion.id) === opinion.sourceVersion
+}
+
 // 본인 의견 조회
 // GET /api/topics/:topicId/opinions/me
 opinionRouter.get('/:topicId/opinions/me', async (req, res) => {
@@ -103,7 +125,14 @@ opinionRouter.get('/:topicId/opinions/me', async (req, res) => {
 
     const opinion = findMyOpinion(data.opinions, topic.id, me.id)
 
-    return res.status(200).json(createOpinionResponse(opinion))
+    const result = createOpinionResponse(opinion)
+
+    // AI 교정 진행 상태 반영
+    if (isOpinionNormalizing(opinion)) {
+      result.opinion.status = 'NORMALIZING'
+    }
+
+    return res.status(200).json(result)
   } catch (error) {
     return handleOpinionError(res, error)
   }
@@ -158,12 +187,156 @@ opinionRouter.put('/:topicId/opinions/me', async (req, res) => {
       // 원문 수정
       updateOriginalText(opinion, originalText)
 
-      return createOpinionResponse(opinion)
+      const response = createOpinionResponse(opinion)
+
+      if (isOpinionNormalizing(opinion)) {
+        response.opinion.status = 'NORMALIZING'
+      }
+
+      return response
     })
 
     return res.status(200).json(result)
   } catch (error) {
     return handleOpinionError(res, error)
+  }
+})
+
+// AI 말투 교정
+// POST /api/topics/:topicId/opinions/me/normalize
+opinionRouter.post('/:topicId/opinions/me/normalize', async (req, res) => {
+  const { topicId } = req.params
+  const { sourceVersion } = req.body ?? {}
+
+  res.set('Cache-Control', 'no-store')
+
+  let processingId = null
+
+  try {
+    if (!Number.isSafeInteger(sourceVersion) || sourceVersion < 1) {
+      throw new OpinionError(400, 'VALIDATION_ERROR', '올바른 원문 버전을 입력해 주세요.')
+    }
+
+    // 교정 요청 전 최신 데이터 확인
+    const target = await store.update((data) => {
+      const { topic, me } = getAuthenticatedTopic(data, topicId, req.headers.cookie)
+
+      const opinion = findMyOpinion(data.opinions, topic.id, me.id)
+
+      validateEditableOpinion(topic, opinion)
+
+      if (!opinion) {
+        throw new OpinionError(404, 'OPINION_NOT_FOUND', '저장된 의견이 없습니다.')
+      }
+
+      if (opinion.sourceVersion !== sourceVersion) {
+        throwVersionConflict()
+      }
+
+      // 동일 의견 중복 교정 요청 방지
+      if (processingOpinions.has(opinion.id)) {
+        throwProcessingError()
+      }
+
+      processingId = opinion.id
+      processingOpinions.set(opinion.id, sourceVersion)
+
+      return {
+        opinionId: opinion.id,
+        participantId: me.id,
+        topic: {
+          title: topic.title,
+          description: topic.description,
+        },
+        originalText: opinion.originalText,
+        reviewVersion: opinion.reviewVersion,
+      }
+    })
+
+    let normalizedText = null
+    let normalizationError = null
+
+    // 외부 LLM 호출
+    try {
+      normalizedText = await normalizeOpinion(target.topic, target.originalText)
+    } catch (error) {
+      normalizationError = error
+    }
+
+    // 교정 완료 후 최신 데이터 재검증
+    const result = await store.update((data) => {
+      const { topic, me } = getAuthenticatedTopic(data, topicId, req.headers.cookie)
+
+      const opinion = findMyOpinion(data.opinions, topic.id, me.id)
+
+      validateEditableOpinion(topic, opinion)
+
+      // 교정 중 원문이 변경된 경우 이전 결과 폐기
+      if (
+        !opinion ||
+        opinion.id !== target.opinionId ||
+        me.id !== target.participantId ||
+        opinion.sourceVersion !== sourceVersion ||
+        opinion.reviewVersion !== target.reviewVersion
+      ) {
+        throwVersionConflict()
+      }
+
+      opinion.normalizationModel = process.env.LLM_MODEL ?? null
+      opinion.normalizationPromptVersion = NORMALIZATION_PROMPT_VERSION
+
+      // 교정 실패 시 원문과 기존 검토 문구 보존
+      if (normalizationError) {
+        opinion.status = 'NORMALIZATION_FAILED'
+        opinion.updatedAt = new Date().toISOString()
+
+        return null
+      }
+
+      // 교정 결과 저장
+      opinion.normalizedText = normalizedText
+
+      updateReviewText(opinion, normalizedText, 'LLM')
+
+      return createOpinionResponse(opinion)
+    })
+
+    // LLM 오류 응답 처리
+    if (normalizationError) {
+      if (normalizationError.code === 'LLM_TIMEOUT') {
+        throw new OpinionError(
+          504,
+          'NORMALIZATION_TIMEOUT',
+          'AI 응답이 지연되고 있어요. 다시 시도하거나 직접 문구를 수정해 주세요.',
+          true,
+        )
+      }
+
+      if (normalizationError.code === 'LLM_RATE_LIMIT') {
+        throw new OpinionError(
+          502,
+          'NORMALIZATION_FAILED',
+          'AI 요청이 많아요. 잠시 후 다시 시도하거나 직접 문구를 수정해 주세요.',
+          true,
+        )
+      }
+
+      throw new OpinionError(
+        502,
+        'NORMALIZATION_FAILED',
+        '말투를 다듬지 못했어요. 다시 시도하거나 직접 문구를 수정해 주세요.',
+        true,
+      )
+    }
+
+    return res.status(200).json(result)
+  } catch (error) {
+    return handleOpinionError(res, error)
+  } finally {
+    // 교정 진행 상태 해제
+    if (processingId !== null) {
+      processingOpinions.delete(processingId)
+    }
   }
 })
 
@@ -209,13 +382,8 @@ opinionRouter.patch('/:topicId/opinions/me/review', async (req, res) => {
       }
 
       // AI 교정 진행 여부 확인
-      if (opinion.status === 'NORMALIZING') {
-        throw new OpinionError(
-          409,
-          'OPINION_PROCESSING',
-          '현재 의견을 처리하고 있습니다. 잠시 후 다시 시도해 주세요.',
-          true,
-        )
+      if (isOpinionNormalizing(opinion)) {
+        throwProcessingError()
       }
 
       // 원문 및 검토 문구 버전 확인
