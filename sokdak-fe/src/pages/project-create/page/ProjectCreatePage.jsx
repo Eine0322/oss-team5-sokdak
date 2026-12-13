@@ -23,15 +23,12 @@ function ProjectCreatePage() {
   const [nickname, setNickname] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
-  const [createdCode, setCreatedCode] = useState('')
-
-  const isDisabled = submitting || Boolean(createdCode)
 
   const canSubmit =
     projectName.trim().length > 0 &&
     nickname.trim().length > 0 &&
     participantCount >= MIN_PARTICIPANTS &&
-    !isDisabled
+    !submitting
 
   const handleDecrease = () => {
     setParticipantCount((prev) => Math.max(MIN_PARTICIPANTS, prev - 1))
@@ -55,12 +52,9 @@ function ProjectCreatePage() {
         nickname: nickname.trim(),
       })
 
-      setCreatedCode(project.code)
-
-      // TODO: 프로젝트 대시보드 이동 (#17)
+      navigate(`/projects/${project.code}`, { replace: true })
     } catch (err) {
       setError(ERROR_BY_CODE[err.code] ?? DEFAULT_ERROR)
-    } finally {
       setSubmitting(false)
     }
   }
@@ -103,7 +97,7 @@ function ProjectCreatePage() {
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
               placeholder='프로젝트 이름을 입력하세요.'
-              disabled={isDisabled}
+              disabled={submitting}
               required
             />
           </label>
@@ -122,7 +116,7 @@ function ProjectCreatePage() {
                 type='button'
                 className='project-create__counter-button'
                 onClick={handleDecrease}
-                disabled={participantCount <= MIN_PARTICIPANTS || isDisabled}
+                disabled={participantCount <= MIN_PARTICIPANTS || submitting}
                 aria-label='인원 감소'
               >
                 <svg
@@ -147,7 +141,7 @@ function ProjectCreatePage() {
                 type='button'
                 className='project-create__counter-button'
                 onClick={handleIncrease}
-                disabled={isDisabled}
+                disabled={submitting}
                 aria-label='인원 증가'
               >
                 <svg
@@ -180,7 +174,7 @@ function ProjectCreatePage() {
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
               placeholder='닉네임을 입력하세요.'
-              disabled={isDisabled}
+              disabled={submitting}
               required
             />
 
@@ -209,18 +203,8 @@ function ProjectCreatePage() {
             </p>
           )}
 
-          {createdCode && (
-            <p className='project-create__description' role='status'>
-              프로젝트가 생성됐어요. 참여 코드 {createdCode}
-            </p>
-          )}
-
           <BottomButton type='submit' disabled={!canSubmit}>
-            {submitting
-              ? '프로젝트 생성 중...'
-              : createdCode
-                ? '프로젝트 생성 완료'
-                : '프로젝트 만들기'}
+            {submitting ? '프로젝트 생성 중...' : '프로젝트 만들기'}
           </BottomButton>
         </BottomButtonGroup>
       </form>
