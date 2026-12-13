@@ -11,7 +11,7 @@
 
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import BottomButton from '../../components/bottom-button/BottomButton';
+import BottomButton from '../../../components/bottom-button/BottomButton';
 import './TopicDetailPage.css';
 
 const MOCK = {
