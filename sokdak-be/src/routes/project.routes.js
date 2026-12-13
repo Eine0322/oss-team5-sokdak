@@ -314,4 +314,54 @@ projectRouter.post('/:code/participants', async (req, res) => {
   }
 })
 
+// 내 참여 정보 조회
+// GET /api/projects/:code/me
+projectRouter.get('/:code/me', async (req, res) => {
+  const code = req.params.code.trim().toUpperCase()
+
+  res.set('Cache-Control', 'no-store')
+
+  try {
+    const data = await store.read()
+
+    // 프로젝트 존재 여부 확인
+    const project = data.projects.find((entry) => entry.code === code)
+
+    if (!project) {
+      return res.status(404).json({
+        error: {
+          code: 'PROJECT_NOT_FOUND',
+          message: '존재하지 않는 프로젝트입니다.',
+          retryable: false,
+        },
+      })
+    }
+
+    // 참여자 쿠키 및 토큰 만료 여부 확인
+    const me = authenticateProjectParticipant(data, project, req.headers.cookie)
+
+    if (!me) {
+      return res.status(401).json({
+        error: {
+          code: 'PARTICIPANT_SESSION_INVALID',
+          message: '참여 정보를 확인할 수 없어요. 기존 브라우저에서 다시 접속해 주세요.',
+          retryable: false,
+        },
+      })
+    }
+
+    return res.status(200).json(me)
+  } catch (error) {
+    console.error('Failed to get my participation:', error)
+
+    return res.status(500).json({
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: '참여 정보를 불러오지 못했어요.',
+        retryable: false,
+      },
+    })
+  }
+})
+
 export default projectRouter
