@@ -1,10 +1,19 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { createProject } from '../../../api/projects'
 import BottomButton from '../../../components/bottom-button/BottomButton'
 import BottomButtonGroup from '../../../components/bottom-button/BottomButtonGroup'
 import './ProjectCreatePage.css'
 
 const MIN_PARTICIPANTS = 3
+
+const ERROR_BY_CODE = {
+  VALIDATION_ERROR: '프로젝트 이름, 참여 인원, 닉네임을 확인해 주세요.',
+  FORBIDDEN: '요청이 허용되지 않았어요. 다시 접속해 주세요.',
+  INTERNAL_ERROR: '프로젝트를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+}
+
+const DEFAULT_ERROR = '문제가 생겼어요. 잠시 후 다시 시도해 주세요.'
 
 function ProjectCreatePage() {
   const navigate = useNavigate()
@@ -12,11 +21,17 @@ function ProjectCreatePage() {
   const [projectName, setProjectName] = useState('')
   const [participantCount, setParticipantCount] = useState(MIN_PARTICIPANTS)
   const [nickname, setNickname] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const [createdCode, setCreatedCode] = useState('')
+
+  const isDisabled = submitting || Boolean(createdCode)
 
   const canSubmit =
     projectName.trim().length > 0 &&
     nickname.trim().length > 0 &&
-    participantCount >= MIN_PARTICIPANTS
+    participantCount >= MIN_PARTICIPANTS &&
+    !isDisabled
 
   const handleDecrease = () => {
     setParticipantCount((prev) => Math.max(MIN_PARTICIPANTS, prev - 1))
@@ -26,14 +41,28 @@ function ProjectCreatePage() {
     setParticipantCount((prev) => prev + 1)
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     if (!canSubmit) return
 
-    setProjectName(projectName.trim())
-    setNickname(nickname.trim())
+    setSubmitting(true)
+    setError('')
 
-    // TODO: 프로젝트 생성 API 연동 (#16)
+    try {
+      const { project } = await createProject({
+        name: projectName.trim(),
+        expectedParticipantCount: participantCount,
+        nickname: nickname.trim(),
+      })
+
+      setCreatedCode(project.code)
+
+      // TODO: 프로젝트 대시보드 이동 (#17)
+    } catch (err) {
+      setError(ERROR_BY_CODE[err.code] ?? DEFAULT_ERROR)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -74,6 +103,7 @@ function ProjectCreatePage() {
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
               placeholder='프로젝트 이름을 입력하세요.'
+              disabled={isDisabled}
               required
             />
           </label>
@@ -92,7 +122,7 @@ function ProjectCreatePage() {
                 type='button'
                 className='project-create__counter-button'
                 onClick={handleDecrease}
-                disabled={participantCount <= MIN_PARTICIPANTS}
+                disabled={participantCount <= MIN_PARTICIPANTS || isDisabled}
                 aria-label='인원 감소'
               >
                 <svg
@@ -117,6 +147,7 @@ function ProjectCreatePage() {
                 type='button'
                 className='project-create__counter-button'
                 onClick={handleIncrease}
+                disabled={isDisabled}
                 aria-label='인원 증가'
               >
                 <svg
@@ -149,6 +180,7 @@ function ProjectCreatePage() {
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
               placeholder='닉네임을 입력하세요.'
+              disabled={isDisabled}
               required
             />
 
@@ -171,8 +203,24 @@ function ProjectCreatePage() {
         </section>
 
         <BottomButtonGroup>
+          {error && (
+            <p className='project-create__description' role='alert'>
+              {error}
+            </p>
+          )}
+
+          {createdCode && (
+            <p className='project-create__description' role='status'>
+              프로젝트가 생성됐어요. 참여 코드 {createdCode}
+            </p>
+          )}
+
           <BottomButton type='submit' disabled={!canSubmit}>
-            프로젝트 만들기
+            {submitting
+              ? '프로젝트 생성 중...'
+              : createdCode
+                ? '프로젝트 생성 완료'
+                : '프로젝트 만들기'}
           </BottomButton>
         </BottomButtonGroup>
       </form>
