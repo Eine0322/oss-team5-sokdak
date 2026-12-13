@@ -1,1 +1,63 @@
-/* TODO: 투표 후보 선택 카드 스타일 구현 */
+.vote-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 13px;
+  border: 1px solid #e2e2e2;
+  border-radius: 8px;
+  background-color: var(--color-background);
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.vote-option--selected {
+  padding: 11px 12px;
+  border: 2px solid var(--color-primary);
+  background-color: #e2f3fa;
+}
+
+.vote-option__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.vote-option__radio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 21px;
+  height: 21px;
+  border: 2px solid #aab0bc;
+  border-radius: 50%;
+  background-color: #ffffff;
+}
+
+.vote-option--selected .vote-option__radio {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+}
+
+.vote-option__check {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.vote-option__text {
+  flex: 1;
+  color: #202124;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.vote-option:has(.vote-option__input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}

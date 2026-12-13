@@ -1,0 +1,8 @@
+<svg width="13" height="12" viewBox="0 0 13 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="mask0_16_1495" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="13" height="12">
+<path d="M12.2154 0H0V11.6854H12.2154V0Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_16_1495)">
+<path d="M2.54492 5.84253L4.58082 7.7901L9.67056 2.92117" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" stroke="#14161A"/>
+</g>
+</svg>
