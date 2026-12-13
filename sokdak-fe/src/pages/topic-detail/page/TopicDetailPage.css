@@ -22,7 +22,6 @@
 .topic-detail__card-label { font-size: 13px; font-weight: 700; color: #5b6270; }
 .topic-detail__card-title { font-size: 17px; font-weight: 800; }
 .topic-detail__card-desc { margin-top: 4px; font-size: 13px; line-height: 1.55; color: #5b6270; }
-.topic-detail__primary { height: 48px; border: 0; border-radius: 5px; background: var(--color-primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
 
 .topic-detail__row { display: flex; justify-content: space-between; align-items: baseline; }
 .topic-detail__card-name { font-size: 15px; font-weight: 700; }

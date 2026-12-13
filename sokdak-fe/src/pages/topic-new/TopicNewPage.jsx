@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { createTopic } from '../../api/topics';
+import BottomButton from '../../components/bottom-button/BottomButton';
+import BottomButtonGroup from '../../components/bottom-button/BottomButtonGroup';
 import './TopicNewPage.css';
 
 // TODO: API 명세서의 error.code 값과 문구로 채우기
@@ -86,9 +88,11 @@ function TopicNewPage() {
           {error && <p className="topic-new__error">{error}</p>}
         </div>
 
-        <button type="submit" className="topic-new__submit" disabled={!canSubmit}>
-          안건 등록하기
-        </button>
+        <BottomButtonGroup>
+          <BottomButton type="submit" disabled={!canSubmit}>
+            안건 등록하기
+          </BottomButton>
+        </BottomButtonGroup>
       </form>
     </div>
   );

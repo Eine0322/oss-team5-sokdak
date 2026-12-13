@@ -1,0 +1,14 @@
+.bottom-button-group {
+  margin-top: auto;
+  display: flex;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.bottom-button-group--column {
+  flex-direction: column;
+}
+
+.bottom-button-group--row {
+  flex-direction: row;
+}

@@ -1,5 +1,17 @@
+// 구현 목록 (아래 코드의 [번호] 주석과 대응)
+// [1] 상단 뒤로가기 버튼 및 안건 제목 표시
+// [2] 안건 상태 및 상세 설명 표시
+// [3] 의견 제출, 공개·투표, 결과 진행 단계 표시
+// [4] 내 의견 제출 상태에 따른 안내 카드 표시
+// [5] 의견 작성하기 버튼 및 화면 이동
+// [6] 전체 참여자의 최종 제출 현황 표시
+// [7] 아직 제출하지 않은 참여자 목록 표시
+// [8] 미제출자에게 보낼 메시지 및 복사 기능
+// TODO: 서버 연결 시 MOCK을 안건 조회 API 응답으로 교체
+
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import BottomButton from '../../components/bottom-button/BottomButton';
 import './TopicDetailPage.css';
 
 const MOCK = {
@@ -104,13 +116,9 @@ function TopicDetailPage() {
                 </div>
               </div>
               {/* [5] 의견 작성하기 버튼 및 화면 이동 */}
-              <button
-                type="button"
-                className="topic-detail__primary"
-                onClick={() => navigate(`/topics/${topicId}/opinion/${code}`)}
-              >
+              <BottomButton onClick={() => navigate(`/topics/${topicId}/opinion/${code}`)}>
                 의견 작성하기
-              </button>
+              </BottomButton>
             </>
           )}
         </section>
