@@ -2,12 +2,14 @@ import { Router } from 'express'
 
 import { authenticateTopicParticipant } from '../auth/participant-session.js'
 import {
+  calculateVoteResults,
   createVote,
   getVoteParticipation,
   hasParticipantVoted,
   isValidCandidate,
   updateTopicAfterVoting,
 } from '../logic/vote.logic.js'
+import { getPublicCandidates } from '../logic/candidate.logic.js'
 import { store } from '../storage/json-store.js'
 
 const voteRouter = Router()
@@ -160,6 +162,54 @@ voteRouter.get('/:topicId/votes/status', async (req, res) => {
       completionReason: topic.completionReason ?? null,
       hasVoted,
       participation,
+    })
+  } catch (error) {
+    return handleVoteError(res, error)
+  }
+})
+
+// 확정 결과 조회
+// GET /api/topics/:topicId/results
+voteRouter.get('/:topicId/results', async (req, res) => {
+  const { topicId } = req.params
+
+  res.set('Cache-Control', 'no-store')
+
+  try {
+    const data = await store.read()
+
+    const { topic } = getAuthenticatedTopic(data, topicId, req.headers.cookie)
+
+    // 투표 완료 전에는 결과 조회 불가
+    if (topic.status !== 'COMPLETED') {
+      throw new VoteError(
+        409,
+        'RESULT_NOT_READY',
+        '아직 확정 결과를 조회할 수 없습니다.',
+      )
+    }
+
+    // 단일 후보 자동 확정 결과
+    if (topic.completionReason === 'SINGLE_CANDIDATE') {
+      const candidates = getPublicCandidates(data.publicOpinions, topic)
+
+      return res.status(200).json({
+        status: 'COMPLETED',
+        completionReason: 'SINGLE_CANDIDATE',
+        winningCandidateIds: topic.winningPublicOpinionIds,
+        candidates,
+      })
+    }
+
+    // 투표 완료 결과 집계
+    const results = calculateVoteResults(data, topic)
+
+    return res.status(200).json({
+      status: 'COMPLETED',
+      completionReason: topic.completionReason,
+      totalVotes: results.totalVotes,
+      winningCandidateIds: results.winningCandidateIds,
+      candidates: results.candidates,
     })
   } catch (error) {
     return handleVoteError(res, error)
