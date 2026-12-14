@@ -65,7 +65,17 @@ function TopicDetailPage() {
           aria-label="뒤로"
           onClick={() => navigate(`/projects/${code}`)}
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
             <path d="M15 18l-6-6 6-6" />
           </svg>
         </button>
@@ -105,7 +115,9 @@ function TopicDetailPage() {
           {me.submitted ? (
             <div>
               <div className="topic-detail__card-title">최종 제출을 마쳤어요</div>
-              <div className="topic-detail__card-desc">전원이 제출하면 의견이 한꺼번에 공개돼요.</div>
+              <div className="topic-detail__card-desc">
+                전원이 제출하면 의견이 한꺼번에 공개돼요.
+              </div>
             </div>
           ) : (
             <>
@@ -127,7 +139,9 @@ function TopicDetailPage() {
         <section className="topic-detail__card">
           <div className="topic-detail__row">
             <div className="topic-detail__card-name">최종 제출 현황</div>
-            <div className="topic-detail__count">{doneCount} / {total}명</div>
+            <div className="topic-detail__count">
+              {doneCount} / {total}명
+            </div>
           </div>
           <div className="topic-detail__progress">
             <div
@@ -143,14 +157,16 @@ function TopicDetailPage() {
               <div className="topic-detail__chips">
                 {pending.map((p) => (
                   <span key={p.nickname} className="topic-detail__chip">
-                    {p.nickname}{p.isMe ? ' (나)' : ''}
+                    {p.nickname}
+                    {p.isMe ? ' (나)' : ''}
                   </span>
                 ))}
               </div>
             </>
           )}
           <p className="topic-detail__note">
-            전원이 최종 제출하면 의견이 한꺼번에 공개돼요. 누가 어떤 의견을 냈는지는 공개되지 않아요.
+            전원이 최종 제출하면 의견이 한꺼번에 공개돼요. 누가 어떤 의견을 냈는지는 공개되지
+            않아요.
           </p>
         </section>
 
@@ -159,7 +175,17 @@ function TopicDetailPage() {
           <button type="button" className="topic-detail__copy" onClick={handleCopy}>
             <span className="topic-detail__copy-head">
               <span>미제출자에게 보낼 메세지</span>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
                 <rect x="9" y="9" width="11" height="11" rx="2" />
                 <path d="M5 15V6a2 2 0 012-2h9" />
               </svg>

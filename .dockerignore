@@ -1,0 +1,38 @@
+# Dependencies
+**/node_modules
+
+# Build
+**/dist
+**/build
+
+# Environment
+**/.env
+**/.env.*
+
+# Git
+.git
+.github
+.gitignore
+
+# Data
+sokdak-be/data
+
+# Logs
+**/*.log
+**/logs
+
+# IDE
+.vscode
+.idea
+
+# OS
+**/.DS_Store
+**/Thumbs.db
+
+# Documents
+*.pdf
+*.pptx
+README.md
+
+# Test
+**/coverage

@@ -1,1 +1,218 @@
-/* TODO: 프로젝트 참여 화면 스타일 구현 */
+.project-join {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background: var(--color-background);
+  color: #14161a;
+}
+
+.project-join__header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 14px;
+}
+
+.project-join__logo {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.project-join__brand {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.project-join__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 4px 24px max(32px, env(safe-area-inset-bottom));
+}
+
+.project-join__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.project-join__title {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.6px;
+}
+
+.project-join__description {
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.65;
+  color: #5b6270;
+  word-break: keep-all;
+}
+
+.project-join__features {
+  display: flex;
+  flex-direction: column;
+  margin-top: 20px;
+}
+
+.project-join__feature {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+}
+
+.project-join__feature:not(:last-child) {
+  border-bottom: 1px solid #edf0f4;
+}
+
+.project-join__number {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #e5f5fb;
+  color: #405b66;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.project-join__feature-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.project-join__feature-title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.project-join__feature-description {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #5b6270;
+  word-break: keep-all;
+}
+
+.project-join__form-area {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px 0;
+}
+
+.project-join__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #edf0f4;
+  background: var(--color-background);
+}
+
+.project-join__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.project-join__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #5b6270;
+}
+
+.project-join__input {
+  width: 100%;
+  height: 50px;
+  padding: 0 12px;
+  border: 1px solid #e3e5ea;
+  border-radius: 4px;
+  background: var(--color-background);
+  font-size: 15px;
+  color: #14161a;
+  user-select: text;
+}
+
+.project-join__input::placeholder {
+  color: #a1a8b3;
+  font-size: 13px;
+}
+
+.project-join__input:focus {
+  border-color: var(--color-primary);
+}
+
+.project-join__input:disabled {
+  background: #f4f5f7;
+}
+
+.project-join__project-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.project-join__project-name {
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.project-join__project-code {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #5b6270;
+}
+
+.project-join__error {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d64545;
+  word-break: keep-all;
+}
+
+.project-join__status {
+  padding: 16px 0;
+  font-size: 14px;
+  color: #5b6270;
+  text-align: center;
+}
+
+.project-join__reset {
+  align-self: center;
+  padding: 4px 8px;
+  font-size: 13px;
+  color: #5b6270;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.project-join__reset:disabled {
+  cursor: not-allowed;
+}
+
+.project-join__footer {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #5b6270;
+  text-align: center;
+}
