@@ -1,1 +1,117 @@
-/* TODO: 투표 화면 스타일 구현 */
+.vote {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: calc(100svh - 56px);
+  background-color: var(--color-background);
+}
+
+.vote__content {
+  flex: 1;
+  padding: 0 22px;
+}
+
+/* 진행 단계 */
+
+.vote__progress {
+  margin-top: 2px;
+}
+
+.vote__progress-bars {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+
+.vote__progress-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background-color: #e6e6e6;
+}
+
+.vote__progress-bar--completed,
+.vote__progress-bar--active {
+  background-color: #b9dfec;
+}
+
+.vote__progress-labels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 10px;
+  color: #777777;
+  font-size: 11px;
+}
+
+.vote__progress-label--active {
+  color: #263f48;
+  font-weight: 700;
+}
+
+/* 투표 제목 */
+
+.vote__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 28px 0 23px;
+  color: #4a5a36;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.vote__title-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+/* 후보 목록 */
+
+.vote__section {
+  width: 100%;
+}
+
+.vote__section-header {
+  margin-bottom: 25px;
+}
+
+.vote__section-title {
+  margin: 0;
+  color: #202124;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.vote__notice {
+  margin: 7px 0 0;
+  color: #858585;
+  font-size: 12px;
+  text-align: right;
+}
+
+.vote__options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 하단 버튼 영역 */
+
+.vote__footer {
+  width: 100%;
+  padding: 24px 40px 38px;
+  background-color: var(--color-background);
+}
+
+@media (max-width: 360px) {
+  .vote__content {
+    padding: 0 16px;
+  }
+
+  .vote__footer {
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+}
