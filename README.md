@@ -97,6 +97,37 @@ Express 서버가 참여자 권한을 확인하고, 후보 공개 시점과 투�
 
 ---
 
+## Demo
+
+참여 코드 **`DEMO26`** 으로 입장하면 팀원과 안건이 미리 채워진 데모 프로젝트를 체험할 수 있습니다.
+
+| 항목 | 내용 |
+| --- | --- |
+| 데모 코드 | `DEMO26` (닉네임만 입력하면 입장) |
+| 미리 준비된 안건 | 의견 수집 중 2개 · 투표 중 1개 · 결정 완료 1개 |
+| 데이터 저장 | 서버가 아닌 **브라우저(localStorage)** 에만 저장 |
+| AI 말투 교정 | 데모에서도 **실제 LLM** 호출 (`POST /api/demo/normalize`, 실패 시 원문 표시) |
+| 화면 표시 | 데모 화면 상단에 `DEMO` 배너 표시 |
+| 초기화 | 참여 코드에 `DEMO26`을 다시 입력하거나 배너의 **처음부터** 버튼 클릭 |
+
+### 데모 실행 방법
+
+```bash
+# 1) 백엔드 — sokdak-be/.env 에 LLM_API_KEY 등 설정 (.env.example 참고)
+cd sokdak-be
+pnpm install
+pnpm dev
+
+# 2) 프론트엔드 — sokdak-fe/.env.local 에 VITE_DEMO_MODE=true
+cd sokdak-fe
+pnpm install
+pnpm dev
+```
+
+> 배포 환경에서는 프론트엔드 빌드 시 `VITE_DEMO_MODE=true`를, 서버 환경 변수에 LLM 설정을 지정해야 데모와 AI 교정이 동작합니다.
+
+---
+
 ## Page Flow
 
 | 화면 | 경로 | 주요 기능 |
