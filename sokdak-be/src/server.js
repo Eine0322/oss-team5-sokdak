@@ -1,111 +1,88 @@
-import { randomInt, randomUUID } from 'node:crypto'
 import express from 'express'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-import { createParticipantSession, setParticipantCookie } from './auth/participant-session.js'
 import { requireSameOrigin } from './auth/same-origin.js'
-import { store } from './storage/json-store.js'
+import projectRouter from './routes/project.routes.js'
+import topicReadRouter from './routes/topic-read.routes.js'
+import opinionRouter from './routes/opinion.routes.js'
+import candidateRouter from './routes/candidate.routes.js'
+import voteRouter from './routes/vote.routes.js'
 
 const app = express()
 const port = process.env.PORT ?? 3000
-const codeCharacters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
 
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
+
+const frontendPath = join(__dirname, '../../sokdak-fe/dist')
+
+// 공통 미들웨어
 app.use('/api', requireSameOrigin)
 app.use(express.json())
 
-function generateProjectCode(projects) {
-  let code
+// API Router
+app.use('/api/projects', projectRouter)
+app.use('/api', topicReadRouter)
+app.use('/api/topics', opinionRouter)
+app.use('/api/topics', candidateRouter)
+app.use('/api/topics', voteRouter)
 
-  do {
-    code = Array.from({ length: 6 }, () => codeCharacters[randomInt(codeCharacters.length)]).join(
-      '',
-    )
-  } while (projects.some((project) => project.code === code))
+// 존재하지 않는 API 요청 처리
+app.use('/api', (_req, res) => {
+  return res.status(404).json({
+    error: {
+      code: 'API_NOT_FOUND',
+      message: '존재하지 않는 API입니다.',
+      retryable: false,
+    },
+  })
+})
 
-  return code
-}
+// React 빌드 파일 제공
+app.use(express.static(frontendPath))
 
-app.post('/api/projects', async (req, res) => {
-  const { name, expectedParticipantCount, nickname } = req.body ?? {}
+// React Router 새로고침 및 직접 URL 접근 처리
+app.get('/{*splat}', (req, res, next) => {
+  if (!req.accepts('html')) {
+    return next()
+  }
 
-  const projectName = typeof name === 'string' ? name.trim() : ''
-  const creatorNickname = typeof nickname === 'string' ? nickname.trim() : ''
+  return res.sendFile(join(frontendPath, 'index.html'))
+})
 
-  if (
-    !projectName ||
-    !creatorNickname ||
-    !Number.isSafeInteger(expectedParticipantCount) ||
-    expectedParticipantCount < 3
-  ) {
+// 공통 오류 처리
+app.use((error, _req, res, next) => {
+  if (res.headersSent) {
+    return next(error)
+  }
+
+  if (error.type === 'entity.parse.failed') {
     return res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: '프로젝트 이름과 닉네임을 입력하고, 정원은 3명 이상의 정수로 입력해 주세요.',
+        message: '올바른 JSON 형식으로 요청해 주세요.',
         retryable: false,
       },
     })
   }
 
-  try {
-    const { project, me, session } = await store.update((data) => {
-      const now = Date.now()
-      const createdAt = new Date(now).toISOString()
-      const session = createParticipantSession(now)
-      const projectId = randomUUID()
-      const creatorParticipantId = randomUUID()
-      const code = generateProjectCode(data.projects)
-
-      data.projects.push({
-        id: projectId,
-        code,
-        name: projectName,
-        expectedParticipantCount,
-        status: 'RECRUITING',
-        creatorParticipantId,
-        createdAt,
-      })
-
-      data.participants.push({
-        id: creatorParticipantId,
-        projectId,
-        nickname: creatorNickname,
-        tokenHash: session.tokenHash,
-        tokenExpiresAt: session.tokenExpiresAt,
-        joinedAt: createdAt,
-      })
-
-      return {
-        project: {
-          code,
-          name: projectName,
-          status: 'RECRUITING',
-          expectedParticipantCount,
-          participantCount: 1,
-        },
-        me: {
-          id: creatorParticipantId,
-          nickname: creatorNickname,
-          isCreator: true,
-          tokenExpiresAt: session.tokenExpiresAt,
-        },
-        session,
-      }
-    })
-
-    setParticipantCookie(res, project.code, session)
-    return res.status(201).json({ project, me })
-  } catch (error) {
-    console.error('Failed to create project:', error)
-
-    return res.status(500).json({
-      error: {
-        code: 'INTERNAL_ERROR',
-        message: '프로젝트를 저장하지 못했어요.',
-        retryable: false,
-      },
-    })
+  if (error.status === 404) {
+    return res.status(404).send('Not Found')
   }
+
+  console.error('Server error:', error.name)
+
+  return res.status(500).json({
+    error: {
+      code: 'INTERNAL_ERROR',
+      message: '서버 오류가 발생했습니다.',
+      retryable: false,
+    },
+  })
 })
 
+// 서버 실행
 app.listen(port, '0.0.0.0', () => {
   console.log(`Express listening on port ${port}`)
 })
