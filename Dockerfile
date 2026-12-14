@@ -11,6 +11,10 @@ RUN pnpm install --frozen-lockfile
 
 COPY sokdak-fe/ ./
 
+# 배포 환경에서도 데모 모드 활성화 (.env.local은 .dockerignore로 제외됨)
+ARG VITE_DEMO_MODE=true
+ENV VITE_DEMO_MODE=$VITE_DEMO_MODE
+
 RUN pnpm run build
 
 
