@@ -1,31 +1,34 @@
 import { useState } from 'react';
-import sparkle from '../../../assets/sparkle.svg';
+import { useNavigate, useParams } from 'react-router-dom';
 import BottomButton from '../../../components/bottom-button/BottomButton';
 import VoteOption from '../components/VoteOption';
+import sparkle from '../../../assets/sparkle.svg';
 import './VotePage.css';
 
-const DUMMY_CANDIDATES = [
+// TODO: 백엔드 연동 후 실제 익명 후보 데이터로 교체
+const MOCK_CANDIDATES = [
   {
     id: 'c_01',
-    text: '화요일 저녁이 가장 좋다고 생각합니다. 수업이 일찍 끝나기 때문입니다.',
+    text: '화요일 저녁에 진행하면 좋겠습니다.',
     order: 1,
   },
   {
     id: 'c_02',
-    text: '수요일 점심시간에 짧게 진행하면 좋겠습니다.',
+    text: '수요일 오후에 진행하면 좋겠습니다.',
     order: 2,
   },
   {
     id: 'c_03',
-    text: '월요일 저녁이면 모두 참석할 수 있다고 생각합니다.',
+    text: '목요일 오후에 진행하면 좋겠습니다.',
     order: 3,
   },
 ];
 
 function VotePage() {
-  const [selectedId, setSelectedId] = useState(null);
+  const { topicId, code } = useParams();
+  const navigate = useNavigate();
 
-  // TODO: BE 구현 후 getVoteCandidates(), getVoteStatus() 연동
+  const [selectedId, setSelectedId] = useState(null);
 
   const handleSelect = (id) => {
     setSelectedId((prev) => (prev === id ? null : id));
@@ -34,12 +37,12 @@ function VotePage() {
   const handleVote = () => {
     if (!selectedId) return;
 
-    // TODO: BE 구현 후 submitVote() 연동
-    console.log('선택한 후보:', selectedId);
+    // TODO: 백엔드 연동 후 submitVote() 성공 시 이동
+    navigate(`/topics/${topicId}/results/${code}`);
   };
 
   return (
-    <main className="vote">
+    <div className="vote">
       <div className="vote__content">
         <div className="vote__progress">
           <div className="vote__progress-bars">
@@ -50,33 +53,24 @@ function VotePage() {
 
           <div className="vote__progress-labels">
             <span>1 의견 제출</span>
-            <span className="vote__progress-label--active">2 투표</span>
+            <span className="vote__progress-label--active">2 공개·투표</span>
             <span>3 결과</span>
           </div>
         </div>
 
-        <h2 className="vote__title">
+        <div className="vote__title">
           <img src={sparkle} alt="" className="vote__title-icon" />
-          투표하기
-        </h2>
+          <span>투표하기</span>
+        </div>
 
         <section className="vote__section">
           <div className="vote__section-header">
-            <h3 className="vote__section-title">
-              의견 {DUMMY_CANDIDATES.length}개
-            </h3>
-
-            <p className="vote__notice">
-              작성자는 공개되지 않아요
-            </p>
+            <h2 className="vote__section-title">공개된 의견</h2>
+            <p className="vote__notice">의견 {MOCK_CANDIDATES.length}개</p>
           </div>
 
-          <div
-            className="vote__options"
-            role="group"
-            aria-label="투표 후보 선택"
-          >
-            {DUMMY_CANDIDATES.map((candidate) => (
+          <div className="vote__options">
+            {MOCK_CANDIDATES.map((candidate) => (
               <VoteOption
                 key={candidate.id}
                 id={candidate.id}
@@ -90,15 +84,11 @@ function VotePage() {
       </div>
 
       <div className="vote__footer">
-        <BottomButton
-          variant="primary"
-          disabled={!selectedId}
-          onClick={handleVote}
-        >
+        <BottomButton disabled={!selectedId} onClick={handleVote}>
           투표 완료하기
         </BottomButton>
       </div>
-    </main>
+    </div>
   );
 }
 

@@ -1,1 +1,172 @@
-/* TODO: 투표 결과 화면 스타일 구현 */
+.vote-result {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: calc(100svh - 56px);
+  background-color: var(--color-background);
+}
+
+.vote-result__content {
+  flex: 1;
+  padding: 0 22px 28px;
+}
+
+/* 진행 단계 */
+
+.vote-result__progress {
+  margin-top: 2px;
+  margin-bottom: 18px;
+}
+
+.vote-result__progress-bars {
+  display: flex;
+  gap: 5px;
+  width: 100%;
+}
+
+.vote-result__progress-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background-color: #e6e6e6;
+}
+
+.vote-result__progress-bar--completed,
+.vote-result__progress-bar--active {
+  background-color: #b9dfec;
+}
+
+.vote-result__progress-labels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 10px;
+  color: #777777;
+  font-size: 11px;
+}
+
+.vote-result__progress-label--active {
+  color: #202124;
+  font-weight: 700;
+}
+
+/* 전체 투표 */
+
+.vote-result__section {
+  margin-top: 24px;
+}
+
+.vote-result__section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.vote-result__section-title {
+  margin: 0;
+  color: #202124;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.vote-result__total {
+  color: #777777;
+  font-size: 12px;
+}
+
+.vote-result__list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* 안내 문구 */
+
+.vote-result__notice {
+  margin: 30px 0 16px;
+  color: #858585;
+  font-size: 11px;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+
+/* 결정 내역 */
+
+.vote-result__history {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 16px 14px;
+  border-radius: 10px;
+  background-color: #f5f6f7;
+}
+
+.vote-result__history-info {
+  min-width: 0;
+}
+
+.vote-result__history-title {
+  margin: 0 0 6px;
+  color: #202124;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.vote-result__history-detail {
+  margin: 0;
+  color: #777777;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.vote-result__history-winner {
+  flex-shrink: 0;
+  color: #202124;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 하단 버튼 */
+
+.vote-result__footer {
+  width: 100%;
+  padding: 14px 22px 20px;
+  border-top: 1px solid #eeeeee;
+  background-color: var(--color-background);
+}
+
+.vote-result__back-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 7px;
+  background-color: #f4f5f6;
+  color: #202124;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vote-result__back-button:active {
+  background-color: #e8eaec;
+}
+
+@media (max-width: 360px) {
+  .vote-result__content {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .vote-result__footer {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
