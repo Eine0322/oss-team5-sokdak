@@ -1,16 +1,4 @@
-// 구현 목록
-// [1] 진행 단계 표시
-// [2] 내 의견 입력칸 및 "익명·비공개" 뱃지 표시
-// [3] 1인 1의견 안내 문구 표시
-// [4] AI의 내용 교정 카드 표시
-// [5] 수정 내용 저장하기 버튼
-// [6] 익명으로 제출하기 버튼 (저장된 의견이 있을 때만 활성화)
-// (상단 뒤로가기와 안건 제목은 HeaderLayout이 표시)
-// TODO: 기존 의견 불러오기, 의견 저장, 교정 요청 API 연동
-// TODO: 교정 실패 화면
-// TODO: 최종 제출 확인 바텀시트 및 최종 제출 API 연동
-
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import BottomButton from '../../../components/bottom-button/BottomButton'
 import BottomButtonGroup from '../../../components/bottom-button/BottomButtonGroup'
@@ -18,8 +6,24 @@ import './OpinionWritePage.css'
 
 const STAGES = ['의견 제출', '공개·투표', '결과']
 
-// TODO: 서버 연결 시 교체
-const MOCK_CORRECTED = '화요일 저녁이 가장 좋다고 생각합니다.\n수업이 일찍 끝나기 때문입니다.'
+async function requestOpinionApi(url, options = {}) {
+  const res = await fetch(url, {
+    credentials: 'include',
+    cache: 'no-store',
+    ...options,
+  })
+
+  const data = await res.json().catch(() => ({}))
+
+  if (!res.ok) {
+    const error = new Error(data.error?.message ?? '요청에 실패했습니다.')
+    error.status = res.status
+    error.code = data.error?.code
+    throw error
+  }
+
+  return data
+}
 
 function OpinionWritePage() {
   const { topicId, code } = useParams()
@@ -27,58 +31,294 @@ function OpinionWritePage() {
 
   const [opinion, setOpinion] = useState('')
   const [corrected, setCorrected] = useState('')
-  const [dirty, setDirty] = useState(false) // 입력 후 아직 저장하지 않은 상태
+  const [sourceVersion, setSourceVersion] = useState(null)
+  const [reviewVersion, setReviewVersion] = useState(null)
+
+  const [dirty, setDirty] = useState(false)
+  const [reviewDirty, setReviewDirty] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [processing, setProcessing] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    let ignore = false
+
+    const loadOpinion = async () => {
+      setLoading(true)
+      setError('')
+
+      try {
+        const data = await requestOpinionApi(
+          `/api/topics/${encodeURIComponent(topicId)}/opinions/me`
+        )
+
+        if (ignore) return
+
+        const saved = data.opinion
+
+        if (saved) {
+          setOpinion(saved.originalText ?? '')
+          setCorrected(saved.reviewText ?? '')
+          setSourceVersion(saved.sourceVersion ?? null)
+          setReviewVersion(saved.reviewVersion ?? null)
+
+          if (saved.status === 'CONFIRMED') {
+            navigate(`/topics/${topicId}/${code}`, {
+              replace: true,
+            })
+            return
+          }
+        }
+      } catch (err) {
+        if (ignore) return
+
+        if (err.status === 401) {
+          navigate(`/join/${code}`, { replace: true })
+          return
+        }
+
+        setError(err.message)
+      } finally {
+        if (!ignore) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadOpinion()
+
+    return () => {
+      ignore = true
+    }
+  }, [topicId, code, navigate])
 
   const hasOpinion = opinion.trim().length > 0
-  const canSave = hasOpinion && dirty
-  const canSubmit = hasOpinion && !dirty && corrected !== ''
+
+  const canSave =
+    hasOpinion &&
+    (dirty || reviewDirty) &&
+    !processing &&
+    !loading
+
+  const canSubmit =
+    hasOpinion &&
+    !dirty &&
+    !reviewDirty &&
+    Number.isSafeInteger(reviewVersion) &&
+    reviewVersion > 0 &&
+    corrected.trim().length > 0 &&
+    !processing &&
+    !loading
 
   const handleChange = (e) => {
     setOpinion(e.target.value)
     setDirty(true)
+    setError('')
+    setNotice('')
   }
 
-  // [5] 수정 내용 저장하기
-  const handleSave = () => {
-    // TODO: 의견 저장 및 교정 요청 API 연동
-    setCorrected(MOCK_CORRECTED)
-    setDirty(false)
+  const handleReviewChange = (e) => {
+    setCorrected(e.target.value)
+    setReviewDirty(true)
+    setError('')
+    setNotice('')
   }
 
-  // [6] 익명으로 제출하기
-  const handleSubmit = () => {
-    // TODO: 최종 제출 확인 바텀시트 띄우기
-    navigate(`/topics/${topicId}/${code}`)
+  const saveReview = async (
+    text,
+    currentSourceVersion,
+    currentReviewVersion
+  ) => {
+    const data = await requestOpinionApi(
+      `/api/topics/${encodeURIComponent(topicId)}/opinions/me/review`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reviewText: text.trim(),
+          sourceVersion: currentSourceVersion,
+          reviewVersion: currentReviewVersion,
+        }),
+      }
+    )
+
+    const saved = data.opinion
+
+    setCorrected(saved.reviewText ?? text.trim())
+    setReviewVersion(saved.reviewVersion)
+    setReviewDirty(false)
+    setNotice('검토 문구를 저장했어요.')
+  }
+
+  const handleSave = async () => {
+    if (!canSave) return
+
+    setProcessing(true)
+    setError('')
+    setNotice('')
+
+    try {
+      if (dirty) {
+        const data = await requestOpinionApi(
+          `/api/topics/${encodeURIComponent(topicId)}/opinions/me`,
+          {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              originalText: opinion.trim(),
+              sourceVersion,
+            }),
+          }
+        )
+
+        const saved = data.opinion
+        const newSourceVersion = saved.sourceVersion
+
+        setOpinion(saved.originalText)
+        setSourceVersion(newSourceVersion)
+        setDirty(false)
+        setReviewDirty(false)
+        setReviewVersion(null)
+        setCorrected('')
+
+        setNotice('의견을 저장했어요. AI가 말투를 교정하고 있어요.')
+
+        try {
+          const normalized = await requestOpinionApi(
+            `/api/topics/${encodeURIComponent(topicId)}/opinions/me/normalize`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                sourceVersion: newSourceVersion,
+              }),
+            }
+          )
+
+          setCorrected(normalized.opinion.reviewText ?? '')
+          setReviewVersion(normalized.opinion.reviewVersion)
+          setNotice(
+            'AI 교정이 완료됐어요. 내용을 확인한 뒤 최종 제출해 주세요.'
+          )
+        } catch (normalizeError) {
+          if (normalizeError.status === 401) {
+            navigate(`/join/${code}`, { replace: true })
+            return
+          }
+
+          setCorrected(saved.originalText)
+          setReviewDirty(true)
+          setError(
+            'AI 교정에 실패했어요. 아래 문구를 직접 확인하거나 수정한 뒤 저장해 주세요.'
+          )
+        }
+
+        return
+      }
+
+      if (reviewDirty) {
+        if (!corrected.trim()) {
+          setError('검토 문구를 입력해 주세요.')
+          return
+        }
+
+        await saveReview(
+          corrected,
+          sourceVersion,
+          reviewVersion
+        )
+      }
+    } catch (err) {
+      if (err.status === 401) {
+        navigate(`/join/${code}`, { replace: true })
+        return
+      }
+
+      setError(err.message || '의견을 저장하지 못했어요.')
+    } finally {
+      setProcessing(false)
+    }
+  }
+
+  // 최종 제출 후 안건 상세 페이지로 이동
+  const handleSubmit = async () => {
+    if (!canSubmit) return
+
+    setProcessing(true)
+    setError('')
+    setNotice('')
+
+    try {
+      await requestOpinionApi(
+        `/api/topics/${encodeURIComponent(topicId)}/opinions/me/confirm`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reviewVersion }),
+        }
+      )
+
+      navigate(`/topics/${topicId}/${code}`, {
+        replace: true,
+      })
+    } catch (err) {
+      if (err.status === 401) {
+        navigate(`/join/${code}`, { replace: true })
+        return
+      }
+
+      if (err.code === 'OPINION_ALREADY_CONFIRMED') {
+        navigate(`/topics/${topicId}/${code}`, {
+          replace: true,
+        })
+        return
+      }
+
+      setError(err.message || '최종 제출에 실패했어요.')
+    } finally {
+      setProcessing(false)
+    }
   }
 
   return (
     <div className='opinion-write'>
       <div className='opinion-write__body'>
-        {/* [1] 진행 단계 */}
         <section>
           <div className='opinion-write__bars'>
             {STAGES.map((name, i) => (
               <div
                 key={name}
-                className={`opinion-write__bar${i === 0 ? ' opinion-write__bar--on' : ''}`}
+                className={`opinion-write__bar${
+                  i === 0 ? ' opinion-write__bar--on' : ''
+                }`}
               />
             ))}
           </div>
+
           <div className='opinion-write__stages'>
             {STAGES.map((name, i) => (
-              <div key={name} className={i === 0 ? 'opinion-write__stage--now' : ''}>
+              <div
+                key={name}
+                className={
+                  i === 0 ? 'opinion-write__stage--now' : ''
+                }
+              >
                 {i + 1} {name}
               </div>
             ))}
           </div>
         </section>
 
-        {/* [2] 내 의견 입력 */}
         <section className='opinion-write__section'>
           <div className='opinion-write__row'>
-            <label htmlFor='opinion-input' className='opinion-write__label'>
+            <label
+              htmlFor='opinion-input'
+              className='opinion-write__label'
+            >
               내 의견
             </label>
+
             <span className='opinion-write__badge'>
               <svg
                 width='12'
@@ -97,38 +337,82 @@ function OpinionWritePage() {
               익명 · 비공개
             </span>
           </div>
+
           <textarea
             id='opinion-input'
             className='opinion-write__textarea'
             value={opinion}
             onChange={handleChange}
             placeholder='내 의견을 자유롭게 적어 주세요'
+            maxLength={1000}
+            disabled={loading || processing}
           />
-          {/* [3] 안내 문구 */}
+
           <p className='opinion-write__hint'>
-            1인당 하나만 제출할 수 있어요. 전원이 제출하면 모두에게 한 번에 공개돼요.
+            1인당 하나만 제출할 수 있어요. 전원이 제출하면
+            모두에게 한 번에 공개돼요.
           </p>
         </section>
 
-        {/* [4] AI의 내용 교정 카드 */}
         {corrected && (
           <section className='opinion-write__ai'>
-            <span className='opinion-write__ai-badge'>AI의 내용 교정</span>
-            <p className='opinion-write__ai-text'>{corrected}</p>
+            <span className='opinion-write__ai-badge'>
+              AI의 내용 교정
+            </span>
+
+            <textarea
+              className='opinion-write__textarea'
+              value={corrected}
+              onChange={handleReviewChange}
+              aria-label='공개할 의견 확인 및 수정'
+              maxLength={1000}
+              disabled={loading || processing || dirty}
+            />
+
+            <p className='opinion-write__hint'>
+              원래 의견과 비교해 의미가 달라지지 않았는지 확인해 주세요.
+              필요한 경우 직접 수정하고 저장할 수 있어요.
+            </p>
           </section>
         )}
 
-        {/* [5] 수정 내용 저장하기 */}
-        <BottomButton variant='outline' disabled={!canSave} onClick={handleSave}>
-          수정 내용 저장하기
+        {loading && (
+          <p role='status'>
+            저장된 의견을 불러오고 있어요.
+          </p>
+        )}
+
+        {notice && (
+          <p className='opinion-write__hint' role='status'>
+            {notice}
+          </p>
+        )}
+
+        {error && (
+          <p
+            role='alert'
+            style={{ color: '#dc2626', fontSize: '13px' }}
+          >
+            {error}
+          </p>
+        )}
+
+        <BottomButton
+          variant='outline'
+          disabled={!canSave}
+          onClick={handleSave}
+        >
+          {processing ? '처리 중...' : '수정 내용 저장하기'}
         </BottomButton>
       </div>
 
-      {/* [6] 익명으로 제출하기 */}
       <div className='opinion-write__footer'>
         <BottomButtonGroup>
-          <BottomButton disabled={!canSubmit} onClick={handleSubmit}>
-            익명으로 제출하기
+          <BottomButton
+            disabled={!canSubmit}
+            onClick={handleSubmit}
+          >
+            {processing ? '제출 중...' : '익명으로 제출하기'}
           </BottomButton>
         </BottomButtonGroup>
       </div>
