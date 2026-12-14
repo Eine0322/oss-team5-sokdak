@@ -365,3 +365,116 @@ projectRouter.get('/:code/me', async (req, res) => {
 })
 
 export default projectRouter
+
+const TOPIC_TITLE_MAX_LENGTH = 100
+const TOPIC_DESCRIPTION_MAX_LENGTH = 1000
+
+// 안건 생성
+// POST /api/projects/:code/topics
+projectRouter.post('/:code/topics', async (req, res) => {
+  const code = req.params.code.trim().toUpperCase()
+  const { title, description = '' } = req.body ?? {}
+
+  res.set('Cache-Control', 'no-store')
+
+  try {
+    const topic = await store.update((data) => {
+      // 프로젝트 존재 여부 확인
+      const project = data.projects.find((entry) => entry.code === code)
+
+      if (!project) {
+        throw new ProjectError(404, 'PROJECT_NOT_FOUND', '존재하지 않는 프로젝트입니다.')
+      }
+
+      // 참여자 쿠키 및 토큰 만료 여부 확인
+      const me = authenticateProjectParticipant(data, project, req.headers.cookie)
+
+      if (!me) {
+        throw new ProjectError(
+          401,
+          'PARTICIPANT_SESSION_INVALID',
+          '참여 정보를 확인할 수 없어요. 기존 브라우저에서 다시 접속해 주세요.',
+        )
+      }
+
+      // 모집 마감(정원 충족) 확인
+      if (project.status !== 'ACTIVE') {
+        throw new ProjectError(
+          409,
+          'PROJECT_NOT_ACTIVE',
+          '참여자 모집이 끝나야 안건을 등록할 수 있어요.',
+        )
+      }
+
+      // 제목·설명 유효성 검사
+      if (typeof title !== 'string' || typeof description !== 'string') {
+        throw new ProjectError(400, 'VALIDATION_ERROR', '안건 제목과 설명을 확인해 주세요.')
+      }
+
+      const topicTitle = title.trim()
+      const topicDescription = description.trim()
+
+      if (
+        !topicTitle ||
+        topicTitle.length > TOPIC_TITLE_MAX_LENGTH ||
+        topicDescription.length > TOPIC_DESCRIPTION_MAX_LENGTH
+      ) {
+        throw new ProjectError(
+          400,
+          'VALIDATION_ERROR',
+          `안건 제목은 1~${TOPIC_TITLE_MAX_LENGTH}자로 입력해 주세요.`,
+        )
+      }
+
+      // 생성 시점의 참여자 목록을 안건 대상으로 고정
+      const participantIds = data.participants
+        .filter((participant) => participant.projectId === project.id)
+        .map((participant) => participant.id)
+
+      const newTopic = {
+        id: randomUUID(),
+        projectId: project.id,
+        title: topicTitle,
+        description: topicDescription,
+        status: 'COLLECTING',
+        participantIds,
+        createdByParticipantId: me.id,
+        createdAt: new Date().toISOString(),
+      }
+
+      // 신규 안건 저장
+      data.topics.push(newTopic)
+
+      return newTopic
+    })
+
+    // 명세서 05번 응답 필드만 반환
+    return res.status(201).json({
+      id: topic.id,
+      title: topic.title,
+      description: topic.description,
+      status: topic.status,
+      createdAt: topic.createdAt,
+    })
+  } catch (error) {
+    if (error instanceof ProjectError) {
+      return res.status(error.status).json({
+        error: {
+          code: error.code,
+          message: error.message,
+          retryable: false,
+        },
+      })
+    }
+
+    console.error('Failed to create topic:', error)
+
+    return res.status(500).json({
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: '안건을 저장하지 못했어요.',
+        retryable: false,
+      },
+    })
+  }
+})
