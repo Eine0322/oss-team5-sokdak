@@ -17,14 +17,14 @@ async function requestVoteApi(url, options = {}) {
   return data;
 }
 
-// 익명 후보 조회 (#13)
+// #13 익명 후보 조회
 export async function getVoteCandidates(topicId) {
-  return requestVoteApi(`/api/topics/${topicId}/opinions`);
+  return requestVoteApi(`/api/topics/${encodeURIComponent(topicId)}/opinions`);
 }
 
-// 투표 제출 (#14)
+// #14 투표 제출
 export async function submitVote(topicId, candidateId) {
-  return requestVoteApi(`/api/topics/${topicId}/votes`, {
+  return requestVoteApi(`/api/topics/${encodeURIComponent(topicId)}/votes`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -33,7 +33,12 @@ export async function submitVote(topicId, candidateId) {
   });
 }
 
-// 투표 참여 현황 조회 (#15)
+// #15 투표 참여 현황 조회
 export async function getVoteStatus(topicId) {
-  return requestVoteApi(`/api/topics/${topicId}/votes/status`);
+  return requestVoteApi(`/api/topics/${encodeURIComponent(topicId)}/votes/status`);
+}
+
+// #16 확정 결과 조회
+export async function getVoteResults(topicId) {
+  return requestVoteApi(`/api/topics/${encodeURIComponent(topicId)}/results`);
 }

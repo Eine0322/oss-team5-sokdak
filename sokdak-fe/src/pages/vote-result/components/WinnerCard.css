@@ -1,1 +1,63 @@
-/* TODO: 최종 결정 카드 스타일 구현 */
+.winner-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  padding: 20px;
+  border-radius: 11px;
+  background-color: #83c6e4;
+  color: #ffffff;
+}
+
+.winner-card__badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background-color: #ffffff;
+  color: #202124;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.winner-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.winner-card__item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.winner-card__label {
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.winner-card__text {
+  margin: 0;
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.winner-card__votes {
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.winner-card__notice {
+  margin: 0;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 1.5;
+}

@@ -1,5 +1,37 @@
-// TODO: 후보별 득표 결과 UI 구현
-// TODO: 후보 번호 및 의견 내용 표시
-// TODO: 후보별 득표수 및 득표율 표시
-// TODO: 득표율에 비례하는 가로 막대그래프 구현
-// TODO: 최다 득표 후보 강조 및 0표 후보 처리
+import './ResultBar.css';
+
+function ResultBar({ candidate, isWinner }) {
+  return (
+    <div className={`result-bar ${isWinner ? 'result-bar--winner' : ''}`}>
+      <div className="result-bar__header">
+        <span className="result-bar__title">
+          의견 {candidate.order}
+        </span>
+
+        <span className="result-bar__rate">
+          {candidate.voteCount}표 · {candidate.voteRate}%
+        </span>
+      </div>
+
+      <p className="result-bar__text">
+        {candidate.text}
+      </p>
+
+      <div
+        className="result-bar__track"
+        role="progressbar"
+        aria-label={`의견 ${candidate.order} 득표율`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={candidate.voteRate}
+      >
+        <div
+          className="result-bar__fill"
+          style={{ width: `${candidate.voteRate}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+export default ResultBar;

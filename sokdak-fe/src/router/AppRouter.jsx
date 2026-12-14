@@ -6,6 +6,7 @@ import TopicNewPage from '../pages/topic-new/TopicNewPage';
 import TopicDetailPage from '../pages/topic-detail/page/TopicDetailPage';
 import HeaderLayout from '../components/header/HeaderLayout';
 import VotePage from '../pages/vote/page/VotePage';
+import VoteResultPage from '../pages/vote-result/page/VoteResultPage';
 
 function AppRouter() {
   return (
@@ -21,6 +22,7 @@ function AppRouter() {
 
         <Route element={<HeaderLayout />}>
           <Route path="/topics/:topicId/vote/:code" element={<VotePage />} />
+          <Route path="/topics/:topicId/results/:code" element={<VoteResultPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
