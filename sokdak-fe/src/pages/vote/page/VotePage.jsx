@@ -1,44 +1,115 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { getVoteCandidates, submitVote } from '../../../api/votes';
 import BottomButton from '../../../components/bottom-button/BottomButton';
 import VoteOption from '../components/VoteOption';
 import sparkle from '../../../assets/sparkle.svg';
 import './VotePage.css';
 
-// TODO: 백엔드 연동 후 실제 익명 후보 데이터로 교체
-const MOCK_CANDIDATES = [
-  {
-    id: 'c_01',
-    text: '화요일 저녁에 진행하면 좋겠습니다.',
-    order: 1,
-  },
-  {
-    id: 'c_02',
-    text: '수요일 오후에 진행하면 좋겠습니다.',
-    order: 2,
-  },
-  {
-    id: 'c_03',
-    text: '목요일 오후에 진행하면 좋겠습니다.',
-    order: 3,
-  },
-];
-
 function VotePage() {
   const { topicId, code } = useParams();
   const navigate = useNavigate();
 
+  const [candidates, setCandidates] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let ignore = false;
+
+    const fetchCandidates = async () => {
+      setLoading(true);
+      setError('');
+
+      try {
+        const data = await getVoteCandidates(topicId);
+
+        if (ignore) return;
+
+        if (data.status === 'COMPLETED') {
+          navigate(`/topics/${topicId}/results/${code}`, {
+            replace: true,
+          });
+          return;
+        }
+
+        if (data.status === 'COLLECTING') {
+          navigate(`/topics/${topicId}/${code}`, {
+            replace: true,
+          });
+          return;
+        }
+
+        if (data.status !== 'VOTING') {
+          setError('현재 투표를 진행할 수 없습니다.');
+          return;
+        }
+
+        setCandidates(data.candidates ?? []);
+      } catch (err) {
+        if (ignore) return;
+
+        if (err.status === 401) {
+          navigate(`/join/${code}`, { replace: true });
+          return;
+        }
+
+        setError('공개된 의견을 불러오지 못했어요.');
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchCandidates();
+
+    return () => {
+      ignore = true;
+    };
+  }, [topicId, code, navigate]);
 
   const handleSelect = (id) => {
+    if (submitting) return;
+
     setSelectedId((prev) => (prev === id ? null : id));
+    setError('');
   };
 
-  const handleVote = () => {
-    if (!selectedId) return;
+  const handleVote = async () => {
+    if (!selectedId || submitting) return;
 
-    // TODO: 백엔드 연동 후 submitVote() 성공 시 이동
-    navigate(`/topics/${topicId}/results/${code}`);
+    setSubmitting(true);
+    setError('');
+
+    try {
+      await submitVote(topicId, selectedId);
+
+      // 투표 완료 후 프로젝트 대시보드로 이동
+      navigate(`/projects/${code}`, { replace: true });
+    } catch (err) {
+      if (err.status === 401) {
+        navigate(`/join/${code}`, { replace: true });
+        return;
+      }
+
+      if (err.code === 'ALREADY_VOTED') {
+        navigate(`/projects/${code}`, { replace: true });
+        return;
+      }
+
+      if (err.code === 'INVALID_TOPIC_STATE') {
+        setError('투표가 이미 종료되었거나 현재 투표할 수 없는 안건입니다.');
+      } else if (err.code === 'INVALID_CANDIDATE') {
+        setError('유효하지 않은 의견입니다. 다시 선택해 주세요.');
+      } else {
+        setError('투표를 완료하지 못했어요. 다시 시도해 주세요.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -66,26 +137,39 @@ function VotePage() {
         <section className="vote__section">
           <div className="vote__section-header">
             <h2 className="vote__section-title">공개된 의견</h2>
-            <p className="vote__notice">의견 {MOCK_CANDIDATES.length}개</p>
+            <p className="vote__notice">
+              의견 {candidates.length}개
+            </p>
           </div>
 
-          <div className="vote__options">
-            {MOCK_CANDIDATES.map((candidate) => (
-              <VoteOption
-                key={candidate.id}
-                id={candidate.id}
-                text={candidate.text}
-                selected={selectedId === candidate.id}
-                onSelect={() => handleSelect(candidate.id)}
-              />
-            ))}
-          </div>
+          {loading ? (
+            <p role="status">공개된 의견을 불러오고 있어요.</p>
+          ) : (
+            <div className="vote__options">
+              {candidates.map((candidate) => (
+                <VoteOption
+                  key={candidate.id}
+                  id={candidate.id}
+                  text={candidate.text}
+                  selected={selectedId === candidate.id}
+                  onSelect={() => handleSelect(candidate.id)}
+                />
+              ))}
+            </div>
+          )}
+
+          {error && (
+            <p role="alert">{error}</p>
+          )}
         </section>
       </div>
 
       <div className="vote__footer">
-        <BottomButton disabled={!selectedId} onClick={handleVote}>
-          투표 완료하기
+        <BottomButton
+          disabled={!selectedId || loading || submitting}
+          onClick={handleVote}
+        >
+          {submitting ? '투표 처리 중...' : '투표 완료하기'}
         </BottomButton>
       </div>
     </div>

@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { getProject, getMyParticipant, joinProject } from '../../../api/projects'
 import BottomButton from '../../../components/bottom-button/BottomButton'
 import BottomButtonGroup from '../../../components/bottom-button/BottomButtonGroup'
+import { DEMO_MODE } from '../../../demo/demoData'
+import { DEMO_CODE, resetDemo } from '../../../demo/demoApi'
 import './ProjectJoinPage.css'
 
 const CODE_PATTERN = /^[A-Z0-9]{6}$/
@@ -126,6 +128,11 @@ function ProjectJoinPage() {
     e.preventDefault()
     if (!canCheck) return
 
+    // 데모 코드를 다시 입력하면 초기 데모 데이터로 시작
+    if (DEMO_MODE && inputCode === DEMO_CODE) {
+      resetDemo()
+    }
+
     navigate(`/join/${inputCode}`)
   }
 
@@ -210,6 +217,21 @@ function ProjectJoinPage() {
                   required
                 />
               </label>
+
+              {DEMO_MODE && (
+                <button
+                  type='button'
+                  className='project-join__demo-hint'
+                  onClick={() => {
+                    setInputCode(DEMO_CODE)
+                    setError('')
+                  }}
+                >
+                  <span className='project-join__demo-badge'>DEMO</span>
+                  체험용 데모 코드
+                  <strong className='project-join__demo-code'>{DEMO_CODE}</strong>
+                </button>
+              )}
 
               {error && (
                 <p className='project-join__error' role='alert'>

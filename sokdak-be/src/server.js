@@ -8,6 +8,7 @@ import topicReadRouter from './routes/topic-read.routes.js'
 import opinionRouter from './routes/opinion.routes.js'
 import candidateRouter from './routes/candidate.routes.js'
 import voteRouter from './routes/vote.routes.js'
+import demoRouter from './routes/demo.routes.js'
 
 const app = express()
 const port = process.env.PORT ?? 3000
@@ -27,6 +28,7 @@ app.use('/api', topicReadRouter)
 app.use('/api/topics', opinionRouter)
 app.use('/api/topics', candidateRouter)
 app.use('/api/topics', voteRouter)
+app.use('/api/demo', demoRouter)
 
 // 존재하지 않는 API 요청 처리
 app.use('/api', (_req, res) => {

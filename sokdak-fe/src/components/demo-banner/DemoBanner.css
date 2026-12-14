@@ -1,0 +1,44 @@
+.demo-banner {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--color-app-background);
+  border-bottom: 1px solid #d6ecf7;
+  font-size: 13px;
+  color: #3a4a55;
+}
+
+.demo-banner__badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #0f3d52;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.demo-banner__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.demo-banner__reset {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border: 1px solid var(--color-primary);
+  border-radius: 999px;
+  background: #fff;
+  color: #2f7fa6;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
